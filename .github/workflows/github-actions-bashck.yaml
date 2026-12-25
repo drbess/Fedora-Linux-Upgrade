@@ -1,18 +1,36 @@
+name: "Lint and test"
+
 on:
   push:
-    branches:
-      - master
+  pull_request:
 
-name: "Trigger: Push action"
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   shellcheck:
-    name: Shellcheck
+    name: ShellCheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Run ShellCheck
-        uses: ludeeus/action-shellcheck@master
+        uses: ludeeus/action-shellcheck@2.0.0
         with:
-          severity: error
+          severity: warning
+          ignore_paths: legacy docs
+
+  tests:
+    name: Offline tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dash
+        run: sudo apt-get update -q && sudo apt-get install -y -q dash
+      - name: Run tests (sh)
+        run: tests/run-tests.sh
+      - name: Run tests (dash)
+        run: dash tests/run-tests.sh
+      - name: Generated files are up to date
+        run: |
+          scripts/new-release.sh --regenerate
+          git diff --exit-code -- releases README.md releases.conf
