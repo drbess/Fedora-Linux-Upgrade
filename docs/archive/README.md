@@ -1,0 +1,1 @@
+> **Archived.** These write-ups describe the original 1.0.0 (Fedora 41 → 43) package and reference files that were never added to the repo. See the main [README](../../README.md) for the current layout.
