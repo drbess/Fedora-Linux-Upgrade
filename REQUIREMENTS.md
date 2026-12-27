@@ -1,11 +1,11 @@
-# System Requirements for Fedora 41 to 43 Upgrade
+# System Requirements for Fedora Upgrades and Rollbacks
 
 ## Document Information
 
-- **Version:** 1.0.0
-- **Last Updated:** January 18, 2026
-- **Applies To:** Fedora 41 Workstation → Fedora 43 Workstation
-- **Status:** Current and Verified
+- **Version:** 2.0.0
+- **Last Updated:** December 25, 2026
+- **Applies To:** Every release in the window in [`releases.conf`](releases.conf), currently Fedora 43 and 44 → **Fedora 45**, plus rollback to 44 or 43
+- **Note:** Fedora supports upgrades of at most two releases at a time
 
 ---
 
@@ -17,7 +17,7 @@
 |-----------|---------|-------------|
 | **Processor** | 2 GHz dual-core | 2.5+ GHz quad-core |
 | **RAM** | 2 GB | 8 GB or more |
-| **Storage** | 5 GB free on `/` | 15+ GB free on `/` |
+| **Storage** | 10 GB free on `/` | 15+ GB free on `/` |
 | **Disk Type** | HDD or SSD | SSD (faster upgrade) |
 | **Display** | 1024x768 | 1920x1080 or higher |
 | **Power** | Standard PSU | UPS recommended |
@@ -43,7 +43,7 @@
 **During Upgrade:**
 ```
 Root Partition (/):
-  ├─ Fedora 41 system:        ~3-4 GB
+  ├─ Installed system:        ~3-4 GB
   ├─ Downloaded packages:     ~2-3 GB
   ├─ Upgrade staging:         ~1-2 GB
   └─ Buffer/Safety margin:    ~1 GB
@@ -64,7 +64,7 @@ df -h /
 # Example output:
 # Filesystem     Size  Used Avail Use% Mounted on
 # /dev/mapper/fedora-root  50G   30G   20G  60% /
-#                 ↑ 20G available = GOOD (meets 5GB minimum + buffer)
+#                 ↑ 20G available = GOOD (meets 10 GiB minimum + buffer)
 
 # Check specific directory sizes
 du -sh /var/cache/dnf
@@ -72,7 +72,7 @@ du -sh /var/log
 du -sh /home
 ```
 
-**Minimum Required:** 5 GB free on root partition
+**Minimum Required:** 10 GiB free on root partition
 **Safety Buffer:** 10+ GB free recommended
 **Optimal:** 15+ GB free for comfortable upgrade
 
@@ -87,12 +87,12 @@ du -sh /home
 #### Network Considerations
 - WiFi: Generally acceptable, but wired preferred for stability
 - Mobile hotspot: Works but may have data caps
-- Metered connections: Fedora 43 download ~2-3 GB
+- Metered connections: a release upgrade is often 2-4 GB
 
 #### Data Transfer Estimates
 
 ```
-Fedora 43 Download Package Sizes:
+Typical Release Upgrade Download Sizes:
 
 Minimal system upgrade:     ~1-2 GB
 Standard Workstation:       ~2-3 GB
@@ -271,17 +271,17 @@ sudo systemctl is-active firewalld
 ### Current Fedora Version
 
 ```bash
-# Verify you're on Fedora 41
-cat /etc/os-release | grep VERSION_ID
-# Should output: VERSION_ID=41
+# Check your release: it must be 1 or 2 releases behind the target (CURRENT_RELEASE in releases.conf)
+grep VERSION_ID /etc/os-release
+# Example: VERSION_ID=43 or VERSION_ID=44 to upgrade to 45
 ```
 
 ### Required Software
 
 #### DNF Package Manager
-- **Required Version:** DNF5 (default in Fedora 41)
+- **Required Version:** DNF5 (default since Fedora 41; provides `dnf offline` and `--offline`)
 - **Verify:** `dnf --version` (should show 5.x.x)
-- **Status:** No installation needed (pre-installed on F41)
+- **Status:** No installation needed (pre-installed)
 
 #### Essential Utilities
 
@@ -352,7 +352,7 @@ dnf repolist enabled
 ```bash
 # 1. Check current Fedora version
 cat /etc/os-release | grep "VERSION_ID"
-# Result: VERSION_ID=41 ✓
+# Result: VERSION_ID=43 or 44 ✓ (for an upgrade to 45)
 
 # 2. Verify kernel is up to date
 sudo dnf upgrade --refresh
@@ -360,7 +360,7 @@ sudo reboot  # If kernel updated
 
 # 3. Check disk space
 df -h /
-# Result: 5GB+ free ✓
+# Result: 10 GiB+ free ✓
 
 # 4. Verify network connectivity
 ping -c 1 mirrors.fedoraproject.org
@@ -539,8 +539,8 @@ Responsiveness: Degraded during installation phase
 
 ### Pre-Upgrade (Must Complete All)
 
-- [ ] Running Fedora 41 (verify: `cat /etc/os-release`)
-- [ ] 5GB+ free disk space on root partition (`df -h /`)
+- [ ] Running a release 1 or 2 behind the target (verify: `cat /etc/os-release`)
+- [ ] 10 GiB+ free disk space on root partition (`df -h /`)
 - [ ] Stable internet connection (ping fedoraproject.org)
 - [ ] Sudo/root access available (`sudo id`)
 - [ ] System fully updated (`sudo dnf upgrade --refresh`)
@@ -561,12 +561,12 @@ Responsiveness: Degraded during installation phase
 ### Post-Upgrade (Must Complete All)
 
 - [ ] System boots successfully
-- [ ] Fedora 43 verified (`cat /etc/os-release`)
-- [ ] Kernel updated to 6.17.x (`uname -r`)
+- [ ] New release verified (`cat /etc/os-release`)
+- [ ] Booted into the new release's kernel (`uname -r` shows `.fcNN`)
 - [ ] No failed services (`systemctl list-units --failed`)
 - [ ] Network connectivity works
 - [ ] Package manager functional (`dnf list installed | wc -l`)
-- [ ] All documentation procedures completed (Part 3)
+- [ ] Post-upgrade tasks done (`sudo scripts/post-upgrade.sh`)
 - [ ] Post-upgrade backup created (Timeshift snapshot)
 
 ---
@@ -618,10 +618,10 @@ sudo systemctl mask sleep.target suspend.target hibernate.target
 # Use download-only mode, install later:
 
 # Step 1: Download packages (can retry if interrupted)
-sudo dnf system-upgrade download --releasever=43 -d
+sudo scripts/fedora-upgrade.sh        # or: sudo dnf system-upgrade download --releasever=45
 
 # Step 2: When ready with stable connection, install:
-sudo dnf system-upgrade reboot
+sudo dnf offline reboot
 ```
 
 ### If No Backup Storage Available
@@ -630,14 +630,14 @@ sudo dnf system-upgrade reboot
 # Use minimum backup strategy:
 
 # 1. Export package list
-rpm -qa > ~/f41-packages.txt
+rpm -qa > ~/packages-$(rpm -E %fedora).txt
 
 # 2. Create bootable recovery USB
-dd if=Fedora-Workstation-Live-43-1.3-x86_64-ISO \
+dd if=Fedora-Workstation-Live-x86_64-45.iso \
    of=/dev/sdX bs=4M status=progress
 
 # 3. After successful upgrade, create post-upgrade backup
-sudo timeshift --create --comments "F43 stable"
+sudo timeshift --create --comments "F$(rpm -E %fedora) stable"
 ```
 
 ---
@@ -648,7 +648,7 @@ sudo timeshift --create --comments "F43 stable"
 
 #### GNOME (Default in Fedora Workstation)
 - **Status:** Fully supported
-- **Version:** GNOME 49 in Fedora 43
+- **Version:** Ships with each release; check the release notes
 - **Notes:** Wayland-only (no X11 support)
 - **Post-upgrade:** Usually works seamlessly
 
@@ -682,8 +682,8 @@ sudo timeshift --create --comments "F43 stable"
 
 | Requirement | Status | Action if Missing |
 |-------------|--------|-------------------|
-| Fedora 41 | Required | Stop, reinstall |
-| 5GB+ disk space | Required | Free up space first |
+| Fedora 1-2 releases behind target | Required | Upgrade in steps (`--target N`) |
+| 10 GiB+ disk space | Required | Free up space first |
 | Internet connection | Required | Establish connection |
 | Sudo access | Required | Set up sudo |
 | Backup (any type) | Critical | Create backup now |
@@ -696,11 +696,11 @@ sudo timeshift --create --comments "F43 stable"
 - [ ] All "Required" items checked
 - [ ] At least one backup type created
 - [ ] This entire document reviewed
-- [ ] Main documentation (Part 1-2) understood
+- [ ] README.md upgrade and rollback sections read
 
 ❌ **NOT ready if:**
-- [ ] Fedora 41 not installed
-- [ ] Less than 5GB disk space (cannot be freed)
+- [ ] More than 2 releases behind the target (upgrade in steps)
+- [ ] Less than 10 GiB disk space (cannot be freed)
 - [ ] No internet connection available
 - [ ] Sudo access not available
 
@@ -723,6 +723,5 @@ sudo timeshift --create --comments "F43 stable"
 
 ---
 
-*Last updated: January 18, 2026*  
-*Version: 1.0.0*  
-*Status: ✅ Current and Verified*
+*Last updated: December 25, 2026*  
+*Version: 2.0.0*

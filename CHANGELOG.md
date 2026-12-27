@@ -1,9 +1,38 @@
 # Changelog
 
-All notable changes to the Fedora 41 to 43 Upgrade Documentation project are documented in this file.
+All notable changes to the Fedora Linux Upgrade Kit are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [2.0.0] - 2026-12-25
+
+Fedora 45 is the current release. The repo now follows each Fedora release instead of one fixed upgrade path.
+
+### Added
+- `releases.conf`: the single source of truth (`CURRENT_RELEASE=45`, `ROLLBACK_DEPTH=2`).
+- `releases/f45` (current upgrade target), plus `releases/f44` and `releases/f43` as rollback targets. Only two releases are kept back.
+- `scripts/fedora-upgrade.sh`: release-agnostic upgrade engine. Refuses jumps of more than two releases, supports atomic variants (rpm-ostree), and has `--target`, `--reboot`, `--yes` and `--dry-run`.
+- `scripts/fedora-rollback.sh`: rollback engine. Tries rpm-ostree first, then a snapper/Timeshift snapshot, then an offline dnf5 `distro-sync` downgrade that needs a typed confirmation.
+- `scripts/post-upgrade.sh`: interactive clean-up (distro-sync, autoremove, retired packages, rpmconf, old kernels).
+- `scripts/new-release.sh`: maintainer tool that moves the release window, regenerates `releases/`, the README badges and table, and the logo.
+- Retro 8-bit "title screen" README logo (`assets/fedora-retro-logo.svg`) and its generator.
+- `tests/run-tests.sh`: offline test suite (fake os-release, dry-run, rotation on a copy of the repo).
+
+### Changed
+- README rewritten around the release window.
+- REQUIREMENTS.md made release-agnostic. The minimum free space is now 10 GiB, matching the script.
+- `scripts/clean-old-kernels.sh` merges both earlier kernel scripts, keeps the newest N kernels, and never removes the running kernel.
+- CI runs on every push and pull request (it was `master` only, which this repo does not have) and adds the tests and a check that generated files are up to date.
+- Upgrade instructions use the DNF5 commands `dnf offline reboot` and `dnf offline clean`.
+
+### Moved / Removed
+- Earlier scripts (`fedora_upgradev0.1/0.2.bash`, `fedora-upgrade-41-to-43.sh`, the kernel scripts) moved to `legacy/`. Duplicate copies under `scripts/` removed.
+- `DELIVERABLES.md` and `REPOSITORY-SUMMARY.md` moved to `docs/archive/`. They described files that never existed in the repo.
+- Removed the empty `fedoralx-upg-relever41.bash`.
+- `.gitignore` rewritten. It contained pasted Markdown prose, which git read as ignore patterns.
 
 ---
 
