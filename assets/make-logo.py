@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the retro 8-bit "title screen" README logo as a pixel-art SVG.
+# Generate the retro 8-bit "title screen" README logo as a pixel-art SVG.
 
-Usage: python3 assets/make-logo.py <current-release> [rollback ...] > assets/fedora-retro-logo.svg
+# Usage: python3 assets/make-logo.py <current-release> [rollback ...] > assets/fedora-retro-logo.svg
 
-scripts/new-release.sh runs this automatically when the release window moves.
-"""
+# scripts/new-release.sh runs this automatically when the release window moves.
+
 import random
 import sys
 
@@ -195,7 +195,7 @@ def main():
             f'<animate attributeName="opacity" values="1;0.2;1" dur="{dur}" '
             f'begin="{random.random() * 2:.2f}s" repeatCount="indefinite"/></rect>'
         )
-    # perspective grid floor
+    # Perspective grid floor
     horizon = 300
     parts.append(rect(0, horizon, W, H - horizon, "#12052c"))
     y, step = horizon, 4
@@ -210,7 +210,7 @@ def main():
             f'<line x1="{x_top:.0f}" y1="{horizon}" x2="{x_bot:.0f}" y2="{H}" '
             f'stroke="#ff3fd0" stroke-opacity="0.45" stroke-width="2"/>'
         )
-    # pixel mountains on the horizon
+    # Pixel mountains on the horizon
     random.seed(7)
     x = -20
     while x < W:
@@ -221,12 +221,12 @@ def main():
         x += random.choice((48, 64, 80))
     parts.append(rect(0, horizon - 2, W, 2, "#ff9cf0"))
 
-    # logo + title
+    # Logo + title
     parts.append(fedora_badge(70, 66, 10))
     title = "FEDORA"
     parts.append(pixel_text(title, 300, 82, 14, "url(#chrome)", outline="#07103a", shadow="#ff3fd0", heavy=True))
     parts.append(pixel_text("LINUX", 304, 212, 6, "url(#fire)", outline="#2a0010"))
-    # release badge
+    # Release badge
     bx = 304 + text_width("LINUX", 6) + 30
     label = f"RELEASE {current}"
     bw = text_width(label, 4) + 28
@@ -236,13 +236,13 @@ def main():
     parts.append(rect(bx, 248, bw, 4, "#8a0019"))
     parts.append(pixel_text(label, bx + 14, 214, 4, "#ffffff", shadow="#5a0010"))
 
-    # blinking PRESS START
+    # Blinking PRESS START
     ps = "PRESS START BUTTON"
     psx = (W - text_width(ps, 4)) // 2
     parts.append('<g><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1.1s" repeatCount="indefinite"/>')
     parts.append(pixel_text(ps, psx, 326, 4, "#ffffff", shadow="#e4002b"))
     parts.append("</g>")
-    # save slots
+    # Save slots
     slots = "UPGRADE: " + current + "   ROLLBACK SAVES: " + " ".join(rollbacks)
     sx = (W - text_width(slots, 3)) // 2
     parts.append(pixel_text(slots, sx, 368, 3, "#9fe8ff", shadow="#07103a"))
